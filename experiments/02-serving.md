@@ -1,39 +1,65 @@
 # 02 · First streaming response
 
-**Planned.** The original Python scripts never started an HTTP server. Only CLI help was checked on Day 1. Use the same vLLM environment in both shells. Resolve environment issues before collecting data.
+**Done.** Verified localhost streaming and restart on 2026-12-17.
 
-## Milestone 1 · One stream on localhost
+## Milestone 1 · Preflight and startup
 
-```bash
-vllm serve Qwen/Qwen2.5-1.5B-Instruct --host 127.0.0.1 --port 8000 \
+Git was clean on main. The RTX 5060 showed 24 MiB used before startup. The existing venv and cached overrides worked after setting PYTHONPATH.
+
+~~~bash
+cd ~/inference-under-load
+source ~/inference_benchmarks/venv/bin/activate
+export PYTHONPATH="$(python scripts/cached.py)"
+export HF_HOME="$HOME/models"
+vllm serve Qwen/Qwen2.5-1.5B-Instruct \
   --revision 989aa7980e4cf806f80c7fef2b1adb7bc71aa306 \
+  --host 127.0.0.1 --port 8000 \
   --dtype bfloat16 --max-model-len 2048 --gpu-memory-utilization 0.80
-```
+~~~
 
-From another shell, wait for health, then check for incremental events and a final [DONE].
+Startup completed. Health returned HTTP 200 and model metadata showed context length 2048. BF16 was requested. Resolved dtype logs, startup duration and warnings were not recorded.
 
-```bash
+## Milestone 2 · Streaming
+
+From a second WSL terminal
+
+~~~bash
 curl -fsS http://127.0.0.1:8000/health
+curl -fsS http://127.0.0.1:8000/v1/models
 curl -fsSN http://127.0.0.1:8000/v1/completions \
   -H 'Content-Type: application/json' \
-  -d '{"model":"Qwen/Qwen2.5-1.5B-Instruct","prompt":"Explain the mechanics of paged attention in high performance systems.","temperature":0,"max_tokens":64,"stream":true}'
-curl -fsS http://127.0.0.1:8000/metrics | grep -E '^vllm:(num_requests_(running|waiting)|kv_cache_usage_perc|time_to_first_token_seconds|e2e_request_latency_seconds)'
-```
+  -d '{"model":"Qwen/Qwen2.5-1.5B-Instruct","prompt":"Explain GPU memory in one sentence.","max_tokens":32,"temperature":0,"stream":true,"stream_options":{"include_usage":true}}'
+~~~
 
-## Milestone 2 · Instrumentation check
+Both initial streams and the post-restart stream ended with [DONE] and reported 8 prompt tokens and 32 completion tokens.
 
-Use the [benchmark CLI](https://docs.vllm.ai/en/stable/benchmarking/cli/) against the running server. The synthetic prompt below has a different workload from the archived text. One sample only checks wiring.
+## Milestone 3 · Instrumentation
 
-```bash
+~~~bash
+curl -fsS http://127.0.0.1:8000/metrics > /tmp/day2-before.prom
+# Send one streaming request.
+curl -fsS http://127.0.0.1:8000/metrics > /tmp/day2-after.prom
+~~~
+
+Counters increased from 8 to 16 prompt tokens and from 32 to 64 generation tokens.
+
+~~~bash
 mkdir -p runs
-vllm bench serve --backend vllm --model Qwen/Qwen2.5-1.5B-Instruct \
-  --base-url http://127.0.0.1:8000 --endpoint /v1/completions \
-  --dataset-name random --random-input-len 13 --random-output-len 64 \
-  --num-prompts 1 --max-concurrency 1 --seed 42 \
-  --percentile-metrics ttft,itl,e2el --save-result --result-dir runs
-```
+vllm bench serve --backend vllm --base-url http://127.0.0.1:8000 \
+  --model Qwen/Qwen2.5-1.5B-Instruct --dataset-name random \
+  --num-prompts 1 --random-input-len 32 --random-output-len 32 \
+  --save-result --result-dir runs
+~~~
 
-## Milestone 3 · Design the load experiment
+Smoke test passed with 1 success, 0 failures and 32 generated tokens. JSON saved under ignored runs/. One sample only checks connectivity. Latency percentiles are not representative. Do not compare this directly with offline throughput.
+
+## Milestone 4 · Restart
+
+Stopped the server with Ctrl+C. Restarted in a fresh terminal, verified health and streaming, then stopped cleanly.
+
+## Day 3 · Notes
+
+Measure startup time separately from warm request latency. Record GPU memory and KV cache occupancy separately. KV occupancy measures used cache capacity. Load sweeps remain out of scope for Day 2.
 
 Before a sweep, define a workload, latency threshold, error budget, warm-up, duration, repeat count and sample size. Hold model, dtype, prompt distribution and caching policy fixed. Vary offered requests/s, recording achieved requests/s, successful output tokens/s, failures, p50/p95 TTFT, inter-token latency and total latency. Keep client concurrency high enough to avoid throttling the intended arrival rate.
 

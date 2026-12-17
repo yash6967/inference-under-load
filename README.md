@@ -2,7 +2,7 @@
 
 **At what request rate does my RTX 5060 miss its latency target, and what changes that limit?**
 
-Day 1 establishes how fast one local request completes on Qwen2.5-1.5B-Instruct. Multi-request serving remains unmeasured. The latency target is still open.
+Day 1 establishes how fast one local request completes on Qwen2.5-1.5B-Instruct. Day 2 verified HTTP streaming, metrics and restart on localhost. Multi-request serving remains unmeasured. The latency target is still open.
 
 ## One prompt, three engines
 
@@ -43,4 +43,4 @@ The packaged vLLM runner passed locally with the existing cache overrides. Run `
 1. Document the [single-request method](experiments/01-baseline.md). Done.
 2. Record the [environment](environment.md), tool inventory and limits. Done.
 3. Package scripts, review the data and create a local commit. Public release and independent reproduction are pending.
-4. Day 2 starts with [one streaming response](experiments/02-serving.md). Verify client and server metrics before designing a rate sweep.
+4. Day 2 [streaming and serving checks](experiments/02-serving.md). Done. Three streams returned 32 completion tokens and [DONE]. A one-request smoke test passed, and server counters matched the repeat stream.
