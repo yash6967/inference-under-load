@@ -2,7 +2,7 @@
 
 **At what request rate does my RTX 5060 miss its latency target, and what changes that limit?**
 
-Day 1 establishes how fast one local request completes on Qwen2.5-1.5B-Instruct. Day 2 verified HTTP streaming, metrics and restart on localhost. Multi-request serving remains unmeasured. The latency target is still open.
+Day 1 establishes how fast one local request completes on Qwen2.5-1.5B-Instruct. Day 2 verified HTTP streaming, metrics and restart on localhost. Day 3 measured warm sequential HTTP requests and GPU memory. Concurrent serving remains unmeasured. The latency target is still open.
 
 ## One prompt, three engines
 
@@ -17,6 +17,19 @@ Day 1 establishes how fast one local request completes on Qwen2.5-1.5B-Instruct.
 Each row represents one call. Warm-up, precision and timer boundaries differ. First-call costs may include compilation. These observations do not rank the engines or isolate monitoring overhead.
 
 [Baseline methodology](experiments/01-baseline.md) describes today's measurements. [All observations](results/observations.csv) include separate experiments with other models and failed configurations.
+
+## Warm HTTP baseline
+
+On the RTX 5060, vLLM startup to /health took 36.89 s. Healthy-idle memory was 6,555 MiB.
+
+| Input tokens | Output tokens | Median TTFT | Median E2E | Peak VRAM |
+| ---: | ---: | ---: | ---: | ---: |
+| 256 | 64 | 26.02 ms | 579.46 ms | 6,555 MiB |
+| 1,024 | 64 | 66.04 ms | 621.80 ms | 6,597 MiB |
+
+Each set completed 12 requests after three initial warm-ups. Prefix reuse occurred. These small samples do not establish capacity or a latency target. Logical BF16 KV storage is 28 KiB per cached token per sequence. The device reading also includes the reserved cache pool and runtime allocations.
+
+[Day 3 measurements and replay](experiments/03-warm-baseline.md) include the KV calculation and limitations. Use `scripts/day03.py` with the existing WSL environment as described there. Raw artifacts stay under ignored `runs/`.
 
 ## Reproduce the method
 
@@ -44,3 +57,5 @@ The packaged vLLM runner passed locally with the existing cache overrides. Run `
 2. Record the [environment](environment.md), tool inventory and limits. Done.
 3. Package scripts, review the data and create a local commit. Public release and independent reproduction are pending.
 4. Day 2 [streaming and serving checks](experiments/02-serving.md). Done. Three streams returned 32 completion tokens and [DONE]. A one-request smoke test passed, and server counters matched the repeat stream.
+
+5. Day 3 [warm latency and GPU memory](experiments/03-warm-baseline.md). Done. Day 4 builds the fixed workload harness and runs the pilot before choosing a latency target.
