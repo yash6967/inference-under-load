@@ -1,0 +1,12 @@
+period,engine,model,mode,output_tokens,count_source,seconds,tokens_per_s,device_peak_mib,status
+2026-12-17,vLLM,Qwen2.5-1.5B-Instruct,offline,64,returned,0.6260,102.24,,measured
+2026-12-17,vLLM,Qwen2.5-1.5B-Instruct,offline-monitored,64,returned,0.6410,99.84,6291,measured
+2026-12-17,Transformers,Qwen2.5-1.5B-Instruct,offline-FP16,64,assumed,1.1486,55.72,,measured
+2026-12-17,SGLang,Qwen2.5-1.5B-Instruct,offline-first-call,64,metadata,4.5875,13.95,,measured
+2026-12-17,llama.cpp,Qwen2.5-0.5B-Instruct-Q4_K_M,pp13,0,synthetic,,469.31,,measured
+2026-12-17,llama.cpp,Qwen2.5-0.5B-Instruct-Q4_K_M,tg64,64,synthetic,,255.92,,measured
+2026-12-17,Transformers,Llama-3.1-8B-Instruct,NF4,64,assumed,2.0934,30.57,,measured
+2026-12-17,vLLM,Llama-3.1-8B-Instruct,AWQ-0.80,,,,,,no-cache-space
+2026-12-17,vLLM,Llama-3.1-8B-Instruct,AWQ-0.90,,,,,,insufficient-startup-memory
+2026-12-17,vLLM,Llama-3.1-8B-Instruct,AWQ-0.84,64,returned,1.7365,36.86,,measured
+2026-12-17,vLLM,Qwen2.5-1.5B-Instruct,runner-validation,64,returned,0.6332,101.08,6291,measured

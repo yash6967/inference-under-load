@@ -1,0 +1,12 @@
+venv*/
+.venv*/
+__pycache__/
+*.log
+.env*
+runs/
+models/
+*.gguf
+*.safetensors
+*.pem
+token
+stored_tokens

@@ -1,0 +1,12 @@
+vllm 0.32.0 has requirement compressed-tensors==0.17.0, but you have compressed-tensors 0.18.0.
+vllm 0.32.0 has requirement flashinfer-python==0.7.0.post1, but you have flashinfer-python 0.7.1.
+vllm 0.32.0 has requirement humming-kernels[cu13]==0.1.17, but you have humming-kernels 0.1.12.
+vllm 0.32.0 has requirement numba==0.65.0, but you have numba 0.65.1.
+vllm 0.32.0 has requirement openai>=2.25.0, but you have openai 2.6.1.
+vllm 0.32.0 has requirement opencv-python-headless>=4.13.0, but you have opencv-python-headless 4.10.0.84.
+vllm 0.32.0 has requirement outlines_core==0.2.14, but you have outlines-core 0.1.26.
+vllm 0.32.0 has requirement pillow>=12.3.0, but you have pillow 11.3.0.
+vllm 0.32.0 has requirement tokenspeed-mla==0.2.15; platform_system == "Linux", but you have tokenspeed-mla 0.1.8.
+vllm 0.32.0 has requirement torch==2.13.0, but you have torch 2.14.1.
+vllm 0.32.0 has requirement torchvision==0.28.0, but you have torchvision 0.29.1.
+vllm 0.32.0 has requirement xgrammar==0.2.8; platform_machine == "x86_64" or platform_machine == "aarch64" or platform_machine == "arm64" or platform_machine == "s390x" or platform_machine == "ppc64le", but you have xgrammar 0.2.7.
