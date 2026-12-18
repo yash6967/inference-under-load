@@ -2,7 +2,7 @@
 
 **At what request rate does my RTX 5060 miss its latency target, and what changes that limit?**
 
-Day 1 establishes how fast one local request completes on Qwen2.5-1.5B-Instruct. Day 2 verified HTTP streaming, metrics and restart on localhost. Day 3 measured warm sequential HTTP requests and GPU memory. Concurrent serving remains unmeasured. The latency target is still open.
+Day 1 establishes how fast one local request completes on Qwen2.5-1.5B-Instruct. Day 2 verified HTTP streaming, metrics and restart on localhost. Day 3 measured warm sequential HTTP requests and GPU memory. Day 4 defined the workloads and latency targets. Day 5 measured the serving boundary at two prompt lengths.
 
 ## One prompt, three engines
 
@@ -31,6 +31,19 @@ Each set completed 12 requests after three initial warm-ups. Prefix reuse occurr
 
 [Day 3 measurements and replay](experiments/03-warm-baseline.md) include the KV calculation and limitations. Use `scripts/day03.py` with the existing WSL environment as described there. Raw artifacts stay under ignored `runs/`.
 
+## Serving limit on the RTX 5060
+
+The Day 5 sweep used vLLM 0.32.0 and Qwen2.5-1.5B-Instruct in BF16. Both synthetic workloads generated 64 tokens per request with prefix caching enabled.
+
+| Profile | Input tokens | Highest confirmed pass | First confirmed fail |
+| --- | ---: | ---: | ---: |
+| Short | 256 | 16 req/s | 32 req/s |
+| Long | 1,024 | 2 req/s | 4 req/s |
+
+A run passed when at least 95% of attempts met TTFT <= 300 ms and TPOT <= 15 ms, with at most 1% failures. Each confirmed rate used three runs of 100 requests. All confirmation requests completed, but many missed the latency targets at the failing rates. Short at 16 req/s reached exactly 95% in one repeat. The exact boundary between tested rates remains unknown, and the short runs at 32 req/s do not establish sustained capacity.
+
+[Day 4 pilot](experiments/04-workload-pilot.md) and [Day 5 sweep](experiments/05-saturation-sweep.md) describe the method, results and replay. See the [TTFT chart](experiments/05-ttft.svg) and [goodput chart](experiments/05-goodput.svg). Raw evidence remains under ignored `runs/day05/`.
+
 ## Reproduce the method
 
 Start with the [environment and model preparation](environment.md). From this directory, use an existing compatible Python environment and a populated model cache. Run one command at a time.
@@ -58,4 +71,6 @@ The packaged vLLM runner passed locally with the existing cache overrides. Run `
 3. Package scripts, review the data and create a local commit. Public release and independent reproduction are pending.
 4. Day 2 [streaming and serving checks](experiments/02-serving.md). Done. Three streams returned 32 completion tokens and [DONE]. A one-request smoke test passed, and server counters matched the repeat stream.
 
-5. Day 3 [warm latency and GPU memory](experiments/03-warm-baseline.md). Done. Day 4 builds the fixed workload harness and runs the pilot before choosing a latency target.
+5. Day 3 [warm latency and GPU memory](experiments/03-warm-baseline.md). Done. Day 4 [workload pilot](experiments/04-workload-pilot.md) defined the fixed profiles and targets. Done.
+6. Day 5 [saturation sweep](experiments/05-saturation-sweep.md) confirmed the tested passing and failing rates. Done.
+7. Day 6 will profile low and near-boundary load to investigate the bottleneck.
